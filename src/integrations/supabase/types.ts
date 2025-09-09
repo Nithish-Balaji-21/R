@@ -14,7 +14,497 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      beneficiaries: {
+        Row: {
+          created_at: string | null
+          eligibility_verified: boolean | null
+          family_size: number
+          id: string
+          income_category: string | null
+          monthly_quota: Json | null
+          preferred_center_id: string | null
+          ration_card_number: string
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          eligibility_verified?: boolean | null
+          family_size: number
+          id?: string
+          income_category?: string | null
+          monthly_quota?: Json | null
+          preferred_center_id?: string | null
+          ration_card_number: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          eligibility_verified?: boolean | null
+          family_size?: number
+          id?: string
+          income_category?: string | null
+          monthly_quota?: Json | null
+          preferred_center_id?: string | null
+          ration_card_number?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "beneficiaries_preferred_center_id_fkey"
+            columns: ["preferred_center_id"]
+            isOneToOne: false
+            referencedRelation: "distribution_centers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "beneficiaries_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      distribution_centers: {
+        Row: {
+          address: string
+          capacity: number | null
+          contact_phone: string | null
+          created_at: string | null
+          id: string
+          is_active: boolean | null
+          latitude: number | null
+          longitude: number | null
+          manager_id: string | null
+          name: string
+          operating_hours: string | null
+        }
+        Insert: {
+          address: string
+          capacity?: number | null
+          contact_phone?: string | null
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          latitude?: number | null
+          longitude?: number | null
+          manager_id?: string | null
+          name: string
+          operating_hours?: string | null
+        }
+        Update: {
+          address?: string
+          capacity?: number | null
+          contact_phone?: string | null
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          latitude?: number | null
+          longitude?: number | null
+          manager_id?: string | null
+          name?: string
+          operating_hours?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "distribution_centers_manager_id_fkey"
+            columns: ["manager_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      distributions: {
+        Row: {
+          allocation_id: string | null
+          completed_at: string | null
+          created_at: string | null
+          distribution_status:
+            | Database["public"]["Enums"]["distribution_status"]
+            | null
+          distributor_id: string | null
+          id: string
+          items_distributed: Json
+          notes: string | null
+          total_amount: number | null
+        }
+        Insert: {
+          allocation_id?: string | null
+          completed_at?: string | null
+          created_at?: string | null
+          distribution_status?:
+            | Database["public"]["Enums"]["distribution_status"]
+            | null
+          distributor_id?: string | null
+          id?: string
+          items_distributed: Json
+          notes?: string | null
+          total_amount?: number | null
+        }
+        Update: {
+          allocation_id?: string | null
+          completed_at?: string | null
+          created_at?: string | null
+          distribution_status?:
+            | Database["public"]["Enums"]["distribution_status"]
+            | null
+          distributor_id?: string | null
+          id?: string
+          items_distributed?: Json
+          notes?: string | null
+          total_amount?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "distributions_allocation_id_fkey"
+            columns: ["allocation_id"]
+            isOneToOne: false
+            referencedRelation: "slot_allocations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "distributions_distributor_id_fkey"
+            columns: ["distributor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      inventory: {
+        Row: {
+          batch_number: string | null
+          center_id: string | null
+          current_stock: number
+          expiry_date: string | null
+          id: string
+          item_id: string | null
+          last_restocked_at: string | null
+          maximum_capacity: number | null
+          minimum_threshold: number | null
+          supplier_info: Json | null
+          updated_at: string | null
+        }
+        Insert: {
+          batch_number?: string | null
+          center_id?: string | null
+          current_stock?: number
+          expiry_date?: string | null
+          id?: string
+          item_id?: string | null
+          last_restocked_at?: string | null
+          maximum_capacity?: number | null
+          minimum_threshold?: number | null
+          supplier_info?: Json | null
+          updated_at?: string | null
+        }
+        Update: {
+          batch_number?: string | null
+          center_id?: string | null
+          current_stock?: number
+          expiry_date?: string | null
+          id?: string
+          item_id?: string | null
+          last_restocked_at?: string | null
+          maximum_capacity?: number | null
+          minimum_threshold?: number | null
+          supplier_info?: Json | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inventory_center_id_fkey"
+            columns: ["center_id"]
+            isOneToOne: false
+            referencedRelation: "distribution_centers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "ration_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      iot_sensors: {
+        Row: {
+          calibration_data: Json | null
+          center_id: string | null
+          created_at: string | null
+          id: string
+          is_active: boolean | null
+          last_reading: Json | null
+          last_reading_at: string | null
+          location_description: string | null
+          sensor_id: string
+          sensor_type: string
+        }
+        Insert: {
+          calibration_data?: Json | null
+          center_id?: string | null
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          last_reading?: Json | null
+          last_reading_at?: string | null
+          location_description?: string | null
+          sensor_id: string
+          sensor_type: string
+        }
+        Update: {
+          calibration_data?: Json | null
+          center_id?: string | null
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          last_reading?: Json | null
+          last_reading_at?: string | null
+          location_description?: string | null
+          sensor_id?: string
+          sensor_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "iot_sensors_center_id_fkey"
+            columns: ["center_id"]
+            isOneToOne: false
+            referencedRelation: "distribution_centers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ngos: {
+        Row: {
+          address: string
+          capacity_per_month: number | null
+          contact_person: string
+          created_at: string | null
+          email: string
+          id: string
+          name: string
+          phone: string
+          registration_number: string | null
+          specialization: string[] | null
+          verification_status: boolean | null
+        }
+        Insert: {
+          address: string
+          capacity_per_month?: number | null
+          contact_person: string
+          created_at?: string | null
+          email: string
+          id?: string
+          name: string
+          phone: string
+          registration_number?: string | null
+          specialization?: string[] | null
+          verification_status?: boolean | null
+        }
+        Update: {
+          address?: string
+          capacity_per_month?: number | null
+          contact_person?: string
+          created_at?: string | null
+          email?: string
+          id?: string
+          name?: string
+          phone?: string
+          registration_number?: string | null
+          specialization?: string[] | null
+          verification_status?: boolean | null
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          address: string | null
+          created_at: string | null
+          email: string
+          full_name: string
+          id: string
+          phone: string | null
+          role: Database["public"]["Enums"]["user_role"]
+          updated_at: string | null
+        }
+        Insert: {
+          address?: string | null
+          created_at?: string | null
+          email: string
+          full_name: string
+          id: string
+          phone?: string | null
+          role?: Database["public"]["Enums"]["user_role"]
+          updated_at?: string | null
+        }
+        Update: {
+          address?: string | null
+          created_at?: string | null
+          email?: string
+          full_name?: string
+          id?: string
+          phone?: string | null
+          role?: Database["public"]["Enums"]["user_role"]
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      ration_items: {
+        Row: {
+          category: Database["public"]["Enums"]["ration_category"]
+          created_at: string | null
+          description: string | null
+          id: string
+          is_active: boolean | null
+          name: string
+          nutritional_info: Json | null
+          price_per_unit: number | null
+          unit: string
+        }
+        Insert: {
+          category: Database["public"]["Enums"]["ration_category"]
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          name: string
+          nutritional_info?: Json | null
+          price_per_unit?: number | null
+          unit: string
+        }
+        Update: {
+          category?: Database["public"]["Enums"]["ration_category"]
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          name?: string
+          nutritional_info?: Json | null
+          price_per_unit?: number | null
+          unit?: string
+        }
+        Relationships: []
+      }
+      slot_allocations: {
+        Row: {
+          allocation_date: string
+          beneficiary_id: string | null
+          center_id: string | null
+          collected_at: string | null
+          confirmed_at: string | null
+          created_at: string | null
+          created_by: string | null
+          estimated_duration: number | null
+          id: string
+          priority_score: number | null
+          status: Database["public"]["Enums"]["allocation_status"] | null
+          time_slot: string
+        }
+        Insert: {
+          allocation_date: string
+          beneficiary_id?: string | null
+          center_id?: string | null
+          collected_at?: string | null
+          confirmed_at?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          estimated_duration?: number | null
+          id?: string
+          priority_score?: number | null
+          status?: Database["public"]["Enums"]["allocation_status"] | null
+          time_slot: string
+        }
+        Update: {
+          allocation_date?: string
+          beneficiary_id?: string | null
+          center_id?: string | null
+          collected_at?: string | null
+          confirmed_at?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          estimated_duration?: number | null
+          id?: string
+          priority_score?: number | null
+          status?: Database["public"]["Enums"]["allocation_status"] | null
+          time_slot?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "slot_allocations_beneficiary_id_fkey"
+            columns: ["beneficiary_id"]
+            isOneToOne: false
+            referencedRelation: "beneficiaries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "slot_allocations_center_id_fkey"
+            columns: ["center_id"]
+            isOneToOne: false
+            referencedRelation: "distribution_centers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "slot_allocations_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      surplus_redistributions: {
+        Row: {
+          center_id: string | null
+          completed_at: string | null
+          created_at: string | null
+          id: string
+          items: Json
+          ngo_id: string | null
+          pickup_notes: string | null
+          scheduled_pickup_date: string | null
+          status: string | null
+        }
+        Insert: {
+          center_id?: string | null
+          completed_at?: string | null
+          created_at?: string | null
+          id?: string
+          items: Json
+          ngo_id?: string | null
+          pickup_notes?: string | null
+          scheduled_pickup_date?: string | null
+          status?: string | null
+        }
+        Update: {
+          center_id?: string | null
+          completed_at?: string | null
+          created_at?: string | null
+          id?: string
+          items?: Json
+          ngo_id?: string | null
+          pickup_notes?: string | null
+          scheduled_pickup_date?: string | null
+          status?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "surplus_redistributions_center_id_fkey"
+            columns: ["center_id"]
+            isOneToOne: false
+            referencedRelation: "distribution_centers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "surplus_redistributions_ngo_id_fkey"
+            columns: ["ngo_id"]
+            isOneToOne: false
+            referencedRelation: "ngos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -23,7 +513,10 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
-      [_ in never]: never
+      allocation_status: "allocated" | "confirmed" | "collected" | "missed"
+      distribution_status: "pending" | "in_progress" | "completed" | "cancelled"
+      ration_category: "grain" | "oil" | "sugar" | "pulses" | "other"
+      user_role: "admin" | "distributor" | "beneficiary"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +643,11 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      allocation_status: ["allocated", "confirmed", "collected", "missed"],
+      distribution_status: ["pending", "in_progress", "completed", "cancelled"],
+      ration_category: ["grain", "oil", "sugar", "pulses", "other"],
+      user_role: ["admin", "distributor", "beneficiary"],
+    },
   },
 } as const
