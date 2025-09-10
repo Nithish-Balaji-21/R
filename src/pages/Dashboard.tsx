@@ -1,7 +1,7 @@
 import { useAuth } from "@/hooks/useAuth";
-import { BeneficiaryDashboard } from "@/components/dashboards/BeneficiaryDashboard";
-import { DistributorDashboard } from "@/components/dashboards/DistributorDashboard";
-import { AdminDashboard } from "@/components/dashboards/AdminDashboard";
+import { BeneficiaryDashboard_Complete } from "@/components/dashboards/BeneficiaryDashboard_Complete";
+import { DistributorDashboard_Complete } from "@/components/dashboards/DistributorDashboard_Complete";
+import { AdminDashboard_Complete } from "@/components/dashboards/AdminDashboard_Complete";
 import { Navigation } from "@/components/Navigation";
 
 export default function Dashboard() {
@@ -18,11 +18,11 @@ export default function Dashboard() {
   const renderDashboard = () => {
     switch (profile?.role) {
       case "beneficiary":
-        return <BeneficiaryDashboard />;
+        return <BeneficiaryDashboard_Complete />;
       case "distributor":
-        return <DistributorDashboard />;
+        return <DistributorDashboard_Complete />;
       case "admin":
-        return <AdminDashboard />;
+        return <AdminDashboard_Complete />;
       default:
         return (
           <div className="text-center">

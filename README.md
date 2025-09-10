@@ -1,73 +1,39 @@
-# Welcome to your Lovable project
+# Smart Ration 360° (Mock Mode)
 
-## Project info
+A React + Vite app showcasing Admin, Distributor, and Beneficiary dashboards. The project runs 100% locally using an in-memory Supabase mock with seeded data.
 
-**URL**: https://lovable.dev/projects/07b30e82-ca8e-4b2d-87c5-c261d4cbecad
-
-## How can I edit this code?
-
-There are several ways of editing your application.
-
-**Use Lovable**
-
-Simply visit the [Lovable Project](https://lovable.dev/projects/07b30e82-ca8e-4b2d-87c5-c261d4cbecad) and start prompting.
-
-Changes made via Lovable will be committed automatically to this repo.
-
-**Use your preferred IDE**
-
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
-
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-Follow these steps:
+## Quick start
 
 ```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
 npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
 npm run dev
 ```
 
-**Edit a file directly in GitHub**
+Open the app and use any of these one-click demo logins on the Auth screen:
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+- admin@example.com → Admin dashboard
+- distributor@example.com → Distributor dashboard
+- demo@example.com → Beneficiary dashboard
 
-**Use GitHub Codespaces**
+Or use email/password forms (password is ignored in mock mode).
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+## Project structure
 
-## What technologies are used for this project?
+- src/integrations/supabase/client.ts — switches between real Supabase and mock (USE_MOCK=true)
+- src/integrations/supabase/mock.ts — in-memory DB, seed data, no-op realtime
+- src/hooks/useAuth.tsx — auth context (works with mock)
+- src/pages/Auth.tsx — includes quick demo login buttons
+- src/pages/Dashboard.tsx — role router to dashboards
+- src/components/dashboards/* — Admin/Distributor/Beneficiary UIs
+- src/components/Navigation.tsx — single entry navigation (links simplified in mock)
 
-This project is built with:
+## Notes
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+- No external services are required. All data is seeded in-memory.
+- Realtime channels are no-ops in mock to keep existing code paths intact.
+- To connect a real Supabase backend later, set USE_MOCK=false in `src/integrations/supabase/client.ts` and provide env vars.
 
-## How can I deploy this project?
+## Tech
 
-Simply open [Lovable](https://lovable.dev/projects/07b30e82-ca8e-4b2d-87c5-c261d4cbecad) and click on Share -> Publish.
-
-## Can I connect a custom domain to my Lovable project?
-
-Yes, you can!
-
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
-
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/tips-tricks/custom-domain#step-by-step-guide)
+- Vite, React, TypeScript
+- Tailwind CSS, shadcn/ui
