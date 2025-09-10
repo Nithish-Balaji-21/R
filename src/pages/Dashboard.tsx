@@ -25,9 +25,16 @@ export default function Dashboard() {
         return <AdminDashboard_Complete />;
       default:
         return (
-          <div className="text-center">
+          <div className="text-center py-12">
             <h2 className="text-2xl font-bold mb-4">Welcome to Smart Ration 360°</h2>
-            <p className="text-muted-foreground">Your account is being set up. Please contact support if this persists.</p>
+            <p className="text-muted-foreground mb-6">
+              Your account is being set up. Please refresh the page or contact support if this persists.
+            </p>
+            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 max-w-md mx-auto">
+              <p className="text-sm text-blue-800">
+                <strong>Note:</strong> Make sure your profile has a valid role assigned (admin, distributor, or beneficiary).
+              </p>
+            </div>
           </div>
         );
     }

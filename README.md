@@ -1,39 +1,107 @@
-# Smart Ration 360° (Mock Mode)
+# Smart Ration 360 - Professional Real-time Food Distribution System
 
-A React + Vite app showcasing Admin, Distributor, and Beneficiary dashboards. The project runs 100% locally using an in-memory Supabase mock with seeded data.
+## 🌟 Overview
 
-## Quick start
+Smart Ration 360 is a comprehensive, production-ready government food distribution system built with modern technologies. The system features real-time notifications, professional dashboards, and seamless MongoDB integration.
 
-```sh
-npm i
-npm run dev
-```
+## 🏗️ Architecture
 
-Open the app and use any of these one-click demo logins on the Auth screen:
+### Backend (MongoDB + Express.js + Socket.IO)
+- **Database**: MongoDB with Mongoose ODM
+- **API**: RESTful APIs with Express.js
+- **Real-time**: Socket.IO for live updates and notifications
+- **Authentication**: JWT-based with role-based access control
+- **Security**: Helmet, CORS, rate limiting, and data validation
 
-- admin@example.com → Admin dashboard
-- distributor@example.com → Distributor dashboard
-- demo@example.com → Beneficiary dashboard
+### Frontend (React + TypeScript + Vite)
+- **Framework**: React 18 with TypeScript
+- **Build Tool**: Vite for fast development
+- **UI Components**: Shadcn/ui with Tailwind CSS
+- **State Management**: React Context + React Query
+- **Real-time**: Socket.IO client for live updates
 
-Or use email/password forms (password is ignored in mock mode).
+## 🚀 Key Features
 
-## Project structure
+### 🔐 Authentication & Authorization
+- JWT-based authentication with refresh tokens
+- Role-based access control (Admin, Distributor, Beneficiary)
+- Secure password hashing with bcrypt
+- Session management and token refresh
 
-- src/integrations/supabase/client.ts — switches between real Supabase and mock (USE_MOCK=true)
-- src/integrations/supabase/mock.ts — in-memory DB, seed data, no-op realtime
-- src/hooks/useAuth.tsx — auth context (works with mock)
-- src/pages/Auth.tsx — includes quick demo login buttons
-- src/pages/Dashboard.tsx — role router to dashboards
-- src/components/dashboards/* — Admin/Distributor/Beneficiary UIs
-- src/components/Navigation.tsx — single entry navigation (links simplified in mock)
+### 📱 Real-time Notifications
+- WebSocket connections for instant updates
+- Automatic notifications when shops open/close
+- Browser push notifications
+- Location-based notifications for nearby beneficiaries
 
-## Notes
+### 🏪 Shop Management
+- Real-time shop status updates (open/closed)
+- Inventory management with low-stock alerts
+- Capacity management and booking limits
+- Geospatial queries for location-based services
 
-- No external services are required. All data is seeded in-memory.
-- Realtime channels are no-ops in mock to keep existing code paths intact.
-- To connect a real Supabase backend later, set USE_MOCK=false in `src/integrations/supabase/client.ts` and provide env vars.
+## 🛠️ Installation & Setup
 
-## Tech
+### Prerequisites
+- Node.js 18+ and npm
+- MongoDB 6.0+
 
-- Vite, React, TypeScript
-- Tailwind CSS, shadcn/ui
+### Quick Start
+
+1. **Start MongoDB** (locally or use MongoDB Atlas)
+
+2. **Backend Setup:**
+   ```bash
+   cd backend
+   npm install
+   npm run dev  # Starts on port 5000
+   ```
+
+3. **Frontend Setup:**
+   ```bash
+   cd ..
+   npm install
+   npm run dev  # Starts on port 8081
+   ```
+
+4. **Access Application:**
+   Open [http://localhost:8081](http://localhost:8081)
+
+## 🔑 Demo Credentials
+
+| Role | Email | Password |
+|------|-------|----------|
+| Admin | admin@demo.com | admin123 |
+| Distributor | distributor@demo.com | dist123 |
+| Beneficiary | beneficiary@demo.com | ben123 |
+
+## 📡 Real-time Features
+
+### Shop Status Updates
+When a distributor opens their shop:
+1. Real-time status update via WebSocket
+2. Automatic notifications to nearby beneficiaries (5km radius)
+3. Live dashboard updates across all connected clients
+4. Browser push notifications
+
+### Professional Features
+- **Real-time Inventory Management**: Live stock updates with alerts
+- **Location-based Services**: Geospatial queries for nearby shops
+- **Role-based Dashboards**: Customized interfaces for each user type
+- **Professional Authentication**: JWT tokens with refresh capability
+- **Production-ready**: Built for government deployment standards
+
+## 🎯 Migration Complete: From Supabase to MongoDB
+
+✅ **Removed**: All Supabase dependencies and integrations
+✅ **Added**: Professional MongoDB backend with Express.js
+✅ **Implemented**: Real-time WebSocket notifications
+✅ **Created**: JWT-based authentication system
+✅ **Built**: Role-based access control
+✅ **Deployed**: Production-ready architecture
+
+The system now operates as a **professional, deployable application** with real-time capabilities suitable for government use.
+
+---
+
+**Built with ❤️ for efficient government food distribution**

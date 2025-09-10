@@ -5,33 +5,32 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
-import { supabase } from "@/integrations/supabase/client";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAuth } from "@/hooks/useAuth";
-import { useToast } from "@/components/ui/use-toast";
-import { Wheat, Users, Shield } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { Wheat, Users, Shield, UserCheck } from "lucide-react";
 
 export default function Auth() {
-  const { user, signUp, signIn } = useAuth();
+  const { user, login, register, isAuthenticated } = useAuth();
   const { toast } = useToast();
   
   const [isLoading, setIsLoading] = useState(false);
   const [formData, setFormData] = useState({
     email: "",
     password: "",
-    fullName: "",
+    firstName: "",
+    lastName: "",
     phone: "",
-    address: "",
-    pincode: "",
+    address: {
+      street: "",
+      city: "",
+      state: "",
+      pincode: ""
+    },
     role: "beneficiary"
   });
-  const [otpPhase, setOtpPhase] = useState<'enter_card' | 'enter_otp'>('enter_card');
-  const [rationCardId, setRationCardId] = useState("");
-  const [otpValue, setOtpValue] = useState("");
-  const [otpSessionId, setOtpSessionId] = useState<string | null>(null);
 
-  if (user) {
+  if (isAuthenticated) {
     return <Navigate to="/dashboard" replace />;
   }
 
@@ -39,326 +38,301 @@ export default function Auth() {
     e.preventDefault();
     setIsLoading(true);
 
-    const { error } = await signUp(
-      formData.email,
-      formData.password,
-      {
-        full_name: formData.fullName,
-        role: formData.role,
-        phone: formData.phone,
-        address: formData.address,
-        pincode: formData.pincode
+    try {
+      const result = await register(formData);
+      
+      if (result.success) {
+        toast({
+          title: "Account created successfully!",
+          description: "Welcome to Smart Ration 360. You are now logged in.",
+        });
+      } else {
+        toast({
+          title: "Registration failed",
+          description: result.message || "Please try again.",
+          variant: "destructive",
+        });
       }
-    );
-
-    if (error) {
+    } catch (error) {
       toast({
-        title: "Sign Up Failed",
-        description: error.message,
-        variant: "destructive"
+        title: "Registration failed",
+        description: "An unexpected error occurred. Please try again.",
+        variant: "destructive",
       });
-    } else {
-      toast({
-        title: "Account created",
-        description: "You can sign in now.",
-      });
+    } finally {
+      setIsLoading(false);
     }
-
-    setIsLoading(false);
   };
 
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
 
-    const { error } = await signIn(formData.email, formData.password);
-
-    if (error) {
-      toast({
-        title: "Sign In Failed",
-        description: error.message,
-        variant: "destructive"
-      });
-    }
-
-    setIsLoading(false);
-  };
-
-  // Ration Card + OTP flow (magic link via SMS/Email or OTP verify)
-  const startOtpLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!rationCardId) return;
-    setIsLoading(true);
     try {
-      // Look up beneficiary by ration card number
-      const { data: beneficiary, error } = await supabase
-        .from('beneficiaries')
-        .select('id, user_id, ration_card_number')
-        .eq('ration_card_number', rationCardId)
-        .maybeSingle();
-
-      if (error || !beneficiary) {
-        throw new Error('Ration card not found.');
-      }
-
-      // Fetch profile to get phone/email for OTP delivery
-      const { data: profile, error: profileError } = await supabase
-        .from('profiles')
-        .select('id, phone, email')
-        .eq('id', beneficiary.user_id)
-        .maybeSingle();
-
-      if (profileError || !profile) {
-        throw new Error('Linked profile not found.');
-      }
-
-      // Use Supabase OTP to phone if available, else email as fallback
-      if (profile.phone) {
-        const { data: otpStart, error: otpErr } = await supabase.auth.signInWithOtp({
-          phone: profile.phone,
-          options: { channel: 'sms' }
+      const result = await login(formData.email, formData.password);
+      
+      if (result.success) {
+        toast({
+          title: "Welcome back!",
+          description: "You have been successfully logged in.",
         });
-        if (otpErr) throw otpErr;
-        setOtpSessionId(otpStart?.session?.access_token || 'sms');
-      } else if (profile.email) {
-        const { data: otpStart, error: otpErr } = await supabase.auth.signInWithOtp({
-          email: profile.email,
-          options: { emailRedirectTo: window.location.origin }
-        });
-        if (otpErr) throw otpErr;
-        setOtpSessionId(otpStart?.session?.access_token || 'email');
       } else {
-        throw new Error('No phone or email on file for OTP.');
+        toast({
+          title: "Login failed",
+          description: result.message || "Please check your credentials.",
+          variant: "destructive",
+        });
       }
-
-      setOtpPhase('enter_otp');
-      toast({ title: 'OTP sent', description: 'Enter the code you received.' });
-    } catch (err: any) {
-      toast({ title: 'OTP start failed', description: err.message, variant: 'destructive' });
+    } catch (error) {
+      toast({
+        title: "Login failed",
+        description: "An unexpected error occurred. Please try again.",
+        variant: "destructive",
+      });
     } finally {
       setIsLoading(false);
     }
   };
 
-  const verifyOtp = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!otpValue) return;
-    setIsLoading(true);
-    try {
-      // Try phone verification first
-      const { error: verifyErr } = await supabase.auth.verifyOtp({
-        token: otpValue,
-        type: 'sms'
-      });
-
-      if (verifyErr) {
-        // Fallback to email token
-        const { error: emailErr } = await supabase.auth.verifyOtp({
-          token: otpValue,
-          type: 'email'
-        });
-        if (emailErr) throw verifyErr;
-      }
-
-      toast({ title: 'Logged in', description: 'OTP verification successful.' });
-    } catch (err: any) {
-      toast({ title: 'OTP verification failed', description: err.message, variant: 'destructive' });
-    } finally {
-      setIsLoading(false);
+  const updateFormData = (field: string, value: any) => {
+    if (field.includes('.')) {
+      const [parent, child] = field.split('.');
+      setFormData(prev => ({
+        ...prev,
+        [parent]: {
+          ...prev[parent as keyof typeof prev],
+          [child]: value
+        }
+      }));
+    } else {
+      setFormData(prev => ({ ...prev, [field]: value }));
     }
   };
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-4">
-      <div className="w-full max-w-4xl grid md:grid-cols-2 gap-8 items-center">
-        
-        {/* Branding Side */}
-        <div className="space-y-6 text-center md:text-left">
-          <div className="flex items-center justify-center md:justify-start gap-3">
-            <div className="h-12 w-12 bg-primary rounded-lg flex items-center justify-center">
-              <Wheat className="h-6 w-6 text-primary-foreground" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-bold text-foreground">Smart Ration 360°</h1>
-              <p className="text-sm text-muted-foreground">Streamlined Distribution System</p>
-            </div>
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-green-50 to-blue-50 p-4">
+      <div className="w-full max-w-md space-y-8">
+        {/* Header */}
+        <div className="text-center">
+          <div className="flex items-center justify-center space-x-2 mb-4">
+            <Wheat className="h-8 w-8 text-green-600" />
+            <h1 className="text-2xl font-bold text-gray-900">Smart Ration 360</h1>
           </div>
-          <div className="space-y-4">
-            <h2 className="text-xl font-semibold">Revolutionizing Ration Distribution</h2>
-            <div className="space-y-3">
-              <div className="flex items-center gap-3">
-                <Users className="h-5 w-5 text-primary" />
-                <span className="text-sm">AI-powered slot allocation</span>
-              </div>
-              <div className="flex items-center gap-3">
-                <Shield className="h-5 w-5 text-primary" />
-                <span className="text-sm">Real-time inventory tracking</span>
-              </div>
-              <div className="flex items-center gap-3">
-                <Wheat className="h-5 w-5 text-primary" />
-                <span className="text-sm">Smart surplus redistribution</span>
-              </div>
-            </div>
-          </div>
+          <p className="text-gray-600">
+            Government Food Distribution System
+          </p>
         </div>
 
-        {/* Auth Form */}
-        <Card className="w-full max-w-md mx-auto">
+        <Card>
           <CardHeader>
-            <CardTitle>Welcome</CardTitle>
+            <CardTitle>Access Your Account</CardTitle>
             <CardDescription>
-              Sign in to access your Smart Ration 360° account
+              Sign in to your account or create a new one
             </CardDescription>
           </CardHeader>
+
           <CardContent>
-            <Tabs defaultValue="signin" className="w-full">
+            <Tabs defaultValue="signin" className="space-y-4">
               <TabsList className="grid w-full grid-cols-2">
                 <TabsTrigger value="signin">Sign In</TabsTrigger>
                 <TabsTrigger value="signup">Sign Up</TabsTrigger>
               </TabsList>
-              
-              <TabsContent value="signin">
+
+              {/* Sign In Tab */}
+              <TabsContent value="signin" className="space-y-4">
                 <form onSubmit={handleSignIn} className="space-y-4">
                   <div className="space-y-2">
                     <Label htmlFor="signin-email">Email</Label>
                     <Input
                       id="signin-email"
                       type="email"
-                      required
+                      placeholder="Enter your email"
                       value={formData.email}
-                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                      onChange={(e) => updateFormData('email', e.target.value)}
+                      required
                     />
                   </div>
+
                   <div className="space-y-2">
                     <Label htmlFor="signin-password">Password</Label>
                     <Input
                       id="signin-password"
                       type="password"
-                      required
+                      placeholder="Enter your password"
                       value={formData.password}
-                      onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                      onChange={(e) => updateFormData('password', e.target.value)}
+                      required
                     />
                   </div>
-                  <Button type="submit" className="w-full" disabled={isLoading}>
+
+                  <Button 
+                    type="submit" 
+                    className="w-full" 
+                    disabled={isLoading}
+                  >
                     {isLoading ? "Signing In..." : "Sign In"}
                   </Button>
                 </form>
-
-                {/* Alternate: Ration Card + OTP */}
-                <div className="relative my-6">
-                  <div className="w-full border-t" />
-                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-card px-3 text-xs text-muted-foreground">or</div>
-                </div>
-                {otpPhase === 'enter_card' ? (
-                  <form onSubmit={startOtpLogin} className="space-y-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="ration-card">Ration Card Number</Label>
-                      <Input id="ration-card" value={rationCardId} onChange={(e) => setRationCardId(e.target.value)} placeholder="e.g., TN-XX-XXXX-XXXX" />
-                    </div>
-                    <Button type="submit" className="w-full" disabled={isLoading || !rationCardId}>
-                      {isLoading ? 'Sending OTP...' : 'Login with OTP'}
-                    </Button>
-                  </form>
-                ) : (
-                  <form onSubmit={verifyOtp} className="space-y-4">
-                    <div className="space-y-2">
-                      <Label>Enter OTP</Label>
-                      <InputOTP maxLength={6} value={otpValue} onChange={setOtpValue}>
-                        <InputOTPGroup>
-                          <InputOTPSlot index={0} />
-                          <InputOTPSlot index={1} />
-                          <InputOTPSlot index={2} />
-                          <InputOTPSlot index={3} />
-                          <InputOTPSlot index={4} />
-                          <InputOTPSlot index={5} />
-                        </InputOTPGroup>
-                      </InputOTP>
-                    </div>
-                    <div className="flex gap-2">
-                      <Button variant="secondary" type="button" onClick={() => setOtpPhase('enter_card')} className="w-1/3">Back</Button>
-                      <Button type="submit" className="w-2/3" disabled={isLoading || otpValue.length !== 6}>
-                        {isLoading ? 'Verifying...' : 'Verify & Login'}
-                      </Button>
-                    </div>
-                  </form>
-                )}
               </TabsContent>
-              
-              <TabsContent value="signup">
+
+              {/* Sign Up Tab */}
+              <TabsContent value="signup" className="space-y-4">
                 <form onSubmit={handleSignUp} className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="signup-name">Full Name</Label>
-                    <Input
-                      id="signup-name"
-                      required
-                      value={formData.fullName}
-                      onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
-                    />
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="signup-firstname">First Name</Label>
+                      <Input
+                        id="signup-firstname"
+                        type="text"
+                        placeholder="First name"
+                        value={formData.firstName}
+                        onChange={(e) => updateFormData('firstName', e.target.value)}
+                        required
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="signup-lastname">Last Name</Label>
+                      <Input
+                        id="signup-lastname"
+                        type="text"
+                        placeholder="Last name"
+                        value={formData.lastName}
+                        onChange={(e) => updateFormData('lastName', e.target.value)}
+                        required
+                      />
+                    </div>
                   </div>
+
                   <div className="space-y-2">
                     <Label htmlFor="signup-email">Email</Label>
                     <Input
                       id="signup-email"
                       type="email"
-                      required
+                      placeholder="Enter your email"
                       value={formData.email}
-                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                      onChange={(e) => updateFormData('email', e.target.value)}
+                      required
                     />
                   </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="signup-phone">Phone</Label>
-                    <Input
-                      id="signup-phone"
-                      type="tel"
-                      value={formData.phone}
-                      onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="signup-address">Address</Label>
-                    <Input
-                      id="signup-address"
-                      value={formData.address}
-                      onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="signup-pincode">Pincode</Label>
-                    <Input
-                      id="signup-pincode"
-                      value={formData.pincode}
-                      onChange={(e) => setFormData({ ...formData, pincode: e.target.value })}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="role">Role</Label>
-                    <Select value={formData.role} onValueChange={(value) => setFormData({ ...formData, role: value })}>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="beneficiary">Beneficiary</SelectItem>
-                        <SelectItem value="distributor">Distributor</SelectItem>
-                        <SelectItem value="admin">Administrator</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
+
                   <div className="space-y-2">
                     <Label htmlFor="signup-password">Password</Label>
                     <Input
                       id="signup-password"
                       type="password"
-                      required
+                      placeholder="Create a password"
                       value={formData.password}
-                      onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                      onChange={(e) => updateFormData('password', e.target.value)}
+                      required
+                      minLength={6}
                     />
                   </div>
-                  <Button type="submit" className="w-full" disabled={isLoading}>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="phone">Phone Number</Label>
+                    <Input
+                      id="phone"
+                      type="tel"
+                      placeholder="Enter your phone number"
+                      value={formData.phone}
+                      onChange={(e) => updateFormData('phone', e.target.value)}
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="role">Account Type</Label>
+                    <Select 
+                      value={formData.role} 
+                      onValueChange={(value) => updateFormData('role', value)}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select your role" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="beneficiary">
+                          <div className="flex items-center space-x-2">
+                            <Users className="h-4 w-4" />
+                            <span>Beneficiary</span>
+                          </div>
+                        </SelectItem>
+                        <SelectItem value="distributor">
+                          <div className="flex items-center space-x-2">
+                            <UserCheck className="h-4 w-4" />
+                            <span>Distributor</span>
+                          </div>
+                        </SelectItem>
+                        <SelectItem value="admin">
+                          <div className="flex items-center space-x-2">
+                            <Shield className="h-4 w-4" />
+                            <span>Administrator</span>
+                          </div>
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* Address Fields */}
+                  <div className="space-y-4">
+                    <Label className="text-sm font-medium">Address Information</Label>
+                    
+                    <div className="space-y-2">
+                      <Input
+                        placeholder="Street Address"
+                        value={formData.address.street}
+                        onChange={(e) => updateFormData('address.street', e.target.value)}
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                      <Input
+                        placeholder="City"
+                        value={formData.address.city}
+                        onChange={(e) => updateFormData('address.city', e.target.value)}
+                      />
+                      <Input
+                        placeholder="State"
+                        value={formData.address.state}
+                        onChange={(e) => updateFormData('address.state', e.target.value)}
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <Input
+                        placeholder="PIN Code"
+                        value={formData.address.pincode}
+                        onChange={(e) => updateFormData('address.pincode', e.target.value)}
+                      />
+                    </div>
+                  </div>
+
+                  <Button 
+                    type="submit" 
+                    className="w-full" 
+                    disabled={isLoading}
+                  >
                     {isLoading ? "Creating Account..." : "Create Account"}
                   </Button>
                 </form>
               </TabsContent>
             </Tabs>
+          </CardContent>
+        </Card>
+
+        {/* Demo Credentials */}
+        <Card className="bg-blue-50">
+          <CardHeader>
+            <CardTitle className="text-sm">Demo Credentials</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2 text-sm">
+            <div>
+              <strong>Admin:</strong> admin@demo.com / admin123
+            </div>
+            <div>
+              <strong>Distributor:</strong> distributor@demo.com / dist123
+            </div>
+            <div>
+              <strong>Beneficiary:</strong> beneficiary@demo.com / ben123
+            </div>
           </CardContent>
         </Card>
       </div>

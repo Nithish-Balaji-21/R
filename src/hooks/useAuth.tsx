@@ -1,180 +1,108 @@
-import { createContext, useContext, useEffect, useState } from "react";
-import { User, Session } from "@supabase/supabase-js";
-import { supabase } from "@/integrations/supabase/client";
-import { handleAuthError } from "@/utils/authUtils";
+import React, { createContext, useContext, useEffect, useState } from 'react';
+import { apiClient, User } from '../services/api';
+import { webSocketService } from '../services/websocket-client';
 
 interface AuthContextType {
   user: User | null;
-  session: Session | null;
-  profile: any | null;
   loading: boolean;
-  signUp: (email: string, password: string, userData?: any) => Promise<{ error: any }>;
-  signIn: (email: string, password: string) => Promise<{ error: any }>;
-  signOut: () => Promise<void>;
-  updateProfile: (updates: any) => Promise<{ error: any }>;
+  isAuthenticated: boolean;
+  login: (email: string, password: string) => Promise<{ success: boolean; message?: string }>;
+  register: (userData: any) => Promise<{ success: boolean; message?: string }>;
+  logout: () => void;
 }
 
-const AuthContext = createContext<AuthContextType>({} as AuthContextType);
+const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-export const useAuth = () => {
-  const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error("useAuth must be used within an AuthProvider");
-  }
-  return context;
-};
-
-export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
+export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
-  const [session, setSession] = useState<Session | null>(null);
-  const [profile, setProfile] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
 
-  // Fetch user profile
-  const fetchProfile = async (userId: string) => {
-    try {
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("*")
-        .eq("id", userId)
-        .maybeSingle();
-
-      if (error) {
-        console.error("Error fetching profile:", error);
-        return;
-      }
-
-      setProfile(data);
-    } catch (error) {
-      console.error("Error in fetchProfile:", error);
-    }
-  };
-
   useEffect(() => {
-    // Set up auth state listener
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
-        console.log('Auth state changed:', event, session?.user?.id);
-        
-        if (event === 'TOKEN_REFRESHED') {
-          console.log('Token refreshed successfully');
+    // Check if user is already logged in
+    const checkAuth = async () => {
+      try {
+        if (apiClient.isAuthenticated()) {
+          const storedUser = apiClient.getCurrentUserFromStorage();
+          if (storedUser) {
+            setUser(storedUser);
+            // Connect to WebSocket
+            webSocketService.connect();
+            
+            // Request notification permission
+            await webSocketService.requestNotificationPermission();
+          } else {
+            // Verify token with server
+            const response = await apiClient.getCurrentUser();
+            if (response.success && response.data) {
+              setUser(response.data.user);
+              webSocketService.connect();
+              await webSocketService.requestNotificationPermission();
+            }
+          }
         }
-        
-        if (event === 'SIGNED_OUT') {
-          console.log('Clearing session due to:', event);
-          setSession(null);
-          setUser(null);
-          setProfile(null);
-          setLoading(false);
-          return;
-        }
-        
-        // Handle refresh token errors
-        if (event === 'SIGNED_OUT' && !session) {
-          console.log('Session expired or refresh token invalid, clearing auth state');
-          localStorage.removeItem('supabase.auth.token');
-          setSession(null);
-          setUser(null);
-          setProfile(null);
-          setLoading(false);
-          return;
-        }
-        
-        setSession(session);
-        setUser(session?.user ?? null);
-        
-        if (session?.user) {
-          // Use setTimeout to avoid potential deadlock
-          setTimeout(() => {
-            fetchProfile(session.user.id);
-          }, 0);
-        } else {
-          setProfile(null);
-        }
-        
+      } catch (error) {
+        console.error('Auth check failed:', error);
+        // Clear invalid tokens
+        apiClient.logout();
+      } finally {
         setLoading(false);
       }
-    );
+    };
 
-    // Check for existing session
-    supabase.auth.getSession().then(({ data: { session }, error }) => {
-      if (error) {
-        console.error('Error getting session:', error);
-        handleAuthError(error);
-        setLoading(false);
-        return;
-      }
-      
-      setSession(session);
-      setUser(session?.user ?? null);
-      
-      if (session?.user) {
-        fetchProfile(session.user.id);
-      }
-      
-      setLoading(false);
-    }).catch((error) => {
-      console.error('Error in getSession:', error);
-      handleAuthError(error);
-      setLoading(false);
-    });
-
-    return () => subscription.unsubscribe();
+    checkAuth();
   }, []);
 
-  const signUp = async (email: string, password: string, userData: any = {}) => {
-    const redirectUrl = `${window.location.origin}/`;
-    
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        emailRedirectTo: redirectUrl,
-        data: userData
+  const login = async (email: string, password: string) => {
+    try {
+      const response = await apiClient.login(email, password);
+      if (response.success) {
+        setUser(response.data.user);
+        webSocketService.connect();
+        await webSocketService.requestNotificationPermission();
+        return { success: true };
       }
-    });
-    
-    return { error };
-  };
-
-  const signIn = async (email: string, password: string) => {
-    const { error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
-    
-    return { error };
-  };
-
-  const signOut = async () => {
-    await supabase.auth.signOut();
-    setProfile(null);
-  };
-
-  const updateProfile = async (updates: any) => {
-    if (!user) return { error: "No user found" };
-
-    const { error } = await supabase
-      .from("profiles")
-      .update(updates)
-      .eq("id", user.id);
-
-    if (!error) {
-      setProfile((prev: any) => ({ ...prev, ...updates }));
+      return { success: false, message: response.message };
+    } catch (error: any) {
+      console.error('Login error:', error);
+      return {
+        success: false,
+        message: error.response?.data?.message || 'Login failed'
+      };
     }
+  };
 
-    return { error };
+  const register = async (userData: any) => {
+    try {
+      const response = await apiClient.register(userData);
+      if (response.success) {
+        setUser(response.data.user);
+        webSocketService.connect();
+        await webSocketService.requestNotificationPermission();
+        return { success: true };
+      }
+      return { success: false, message: response.message };
+    } catch (error: any) {
+      console.error('Registration error:', error);
+      return {
+        success: false,
+        message: error.response?.data?.message || 'Registration failed'
+      };
+    }
+  };
+
+  const logout = () => {
+    apiClient.logout();
+    webSocketService.disconnect();
+    setUser(null);
   };
 
   const value = {
     user,
-    session,
-    profile,
     loading,
-    signUp,
-    signIn,
-    signOut,
-    updateProfile,
+    isAuthenticated: !!user,
+    login,
+    register,
+    logout
   };
 
   return (
@@ -182,4 +110,12 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       {children}
     </AuthContext.Provider>
   );
+};
+
+export const useAuth = (): AuthContextType => {
+  const context = useContext(AuthContext);
+  if (context === undefined) {
+    throw new Error('useAuth must be used within an AuthProvider');
+  }
+  return context;
 };
